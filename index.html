@@ -86,6 +86,16 @@ form{background:var(--panel);border:1px solid var(--line);border-radius:14px;pad
 <div class="footer">KICHAN ILUMINADOR · DATOS GUARDADOS EN ESTE DISPOSITIVO</div>
 </main>
 
+<div id="paymentOverlay" class="edit-overlay" hidden>
+  <form id="paymentForm" class="edit-panel">
+    <div class="edit-head"><h2 id="paymentTitle">REGISTRAR PAGO</h2><button type="button" class="secondary" id="paymentClose">CERRAR</button></div>
+    <p class="hint" id="paymentCommitment"></p>
+    <label>MONTO PAGADO ($ CLP)<input id="paymentAmount" type="text" inputmode="numeric" autocomplete="off" required></label>
+    <label>FECHA REAL DEL PAGO<input id="paymentDate" type="date" required></label>
+    <div class="actions"><button class="primary" type="submit">GUARDAR PAGO</button><button class="secondary" type="button" id="paymentCancel">CANCELAR</button></div>
+    <p class="hint">El pago se contabilizará en el mes de esta fecha, no en el mes actual automáticamente.</p>
+  </form>
+</div>
 <div id="editOverlay" class="edit-overlay" hidden>
   <form id="editForm" class="edit-panel">
     <div class="edit-head"><h2 id="editTitle">EDITAR MOVIMIENTO</h2><button type="button" class="secondary" id="editClose">CERRAR</button></div>
@@ -110,7 +120,7 @@ const today=()=>new Date().toISOString().slice(0,10);
 const money=n=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(Number(n)||0);
 const parseCLP=value=>Number(String(value??'').replace(/[^0-9]/g,''));
 const formatCLP=value=>{const digits=String(value??'').replace(/[^0-9]/g,'');return digits?Number(digits).toLocaleString('es-CL'):''};
-['fixedAmount','incomeAmount','expenseAmount','editAmount'].forEach(id=>{
+['fixedAmount','incomeAmount','expenseAmount','editAmount','paymentAmount'].forEach(id=>{
  const field=$(id);if(!field)return;
  field.addEventListener('input',()=>{const pos=field.selectionStart, before=field.value.slice(0,pos);field.value=formatCLP(field.value);const next=formatCLP(before).length;try{field.setSelectionRange(next,next)}catch{}});
 });
@@ -132,7 +142,7 @@ function render(){
  const balance=data.income.reduce((a,x)=>a+x.amount,0)-data.expense.reduce((a,x)=>a+x.amount,0)-data.fixed.reduce((a,f)=>a+allPaid(f),0);
  $('balance').textContent=money(balance);$('incomeTotal').textContent=money(inc);$('expenseTotal').textContent=money(exp);$('mIncome').textContent=money(inc);$('mExpense').textContent=money(exp);$('mPaid').textContent=money(paid);
  const pending=data.fixed.reduce((a,f)=>a+fixedRemaining(f,m),0);$('mPending').textContent=money(pending);
- $('fixedList').innerHTML=data.fixed.length?data.fixed.map(f=>{let monthly=f.mode==='monthly',paid=fixedPaid(f,m),remain=fixedRemaining(f,m);return `<article class="item"><div class="itemtop"><div><strong>${esc(f.name)}</strong><div class="muted">${monthly?'PAGO FIJO MENSUAL · '+esc(m):'MONTO TOTAL / CUOTAS'} ${f.due?'· Vence: '+esc(f.due):''} ${f.note?'· '+esc(f.note):''}</div></div><span class="pill ${remain?'pending':'positive'}">${remain?'Pendiente':'Pagado'}</span></div><div class="muted">${monthly?'Monto del mes':'Total'} ${money(f.amount)} · Pagado ${money(paid)} · ${monthly?'Pendiente':'Saldo'} ${money(remain)}</div><div class="actions">${remain?`<button class="secondary" data-pay="${f.id}">Registrar pago</button>`:''}<button class="secondary" data-edit-fixed="${f.id}">Editar</button><button class="secondary danger" data-del-fixed="${f.id}">Eliminar</button></div></article>`}).join(''):'<div class="empty">Todavía no agregas compromisos.</div>';
+ $('fixedList').innerHTML=data.fixed.length?data.fixed.map(f=>{let monthly=f.mode==='monthly',paid=fixedPaid(f,m),remain=fixedRemaining(f,m),history=(f.payments||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));return `<article class="item"><div class="itemtop"><div><strong>${esc(f.name)}</strong><div class="muted">${monthly?'PAGO FIJO MENSUAL · '+esc(m):'MONTO TOTAL / CUOTAS'} ${f.due?'· Vence: '+esc(f.due):''} ${f.note?'· '+esc(f.note):''}</div></div><span class="pill ${remain?'pending':'positive'}">${remain?'Pendiente':'Pagado'}</span></div><div class="muted">${monthly?'Monto del mes':'Deuda original'} ${money(f.amount)} · ${monthly?'Pagado este mes':'Pagado acumulado'} ${money(paid)} · ${monthly?'Pendiente del mes':'Saldo pendiente'} ${money(remain)}</div><div class="actions"><button class="secondary" data-pay="${f.id}">Registrar pago</button><button class="secondary" data-edit-fixed="${f.id}">Editar</button><button class="secondary danger" data-del-fixed="${f.id}">Eliminar</button></div><details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Historial de pagos (${history.length})</summary><div class="list">${history.length?history.map(p=>`<div class="item" style="padding:9px"><div class="itemtop"><div><strong>${esc(p.date)}</strong><div class="muted">Pago registrado</div></div><b class="negative">${money(p.amount)}</b></div><div class="actions"><button class="secondary" data-edit-payment="${f.id}:${p.id}">Editar fecha/monto</button><button class="secondary danger" data-del-payment="${f.id}:${p.id}">Eliminar pago</button></div></div>`).join(''):'<div class="empty">Todavía no hay pagos registrados.</div>'}</div></details></article>`}).join(''):'<div class="empty">Todavía no agregas compromisos.</div>';
  $('incomeList').innerHTML=listHtml(data.income,'income');$('expenseList').innerHTML=listHtml(data.expense,'expense');
  const recent=[...data.income.map(x=>({...x,type:'Ingreso'})),...data.expense.map(x=>({...x,type:'Gasto'})),...data.fixed.flatMap(f=>(f.payments||[]).map(p=>({...p,name:'Pago: '+f.name,type:'Compromiso'})))].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
  $('recent').innerHTML=recent.length?recent.map(x=>`<article class="item"><div class="itemtop"><div><strong>${esc(x.name)}</strong><div class="muted">${esc(x.type)} · ${esc(x.date)}</div></div><b class="${x.type==='Ingreso'?'positive':'negative'}">${x.type==='Ingreso'?'+':'−'}${money(x.amount)}</b></div></article>`).join(''):'<div class="empty">Aún no hay movimientos.</div>';
@@ -141,7 +151,14 @@ function listHtml(arr,type){return arr.length?arr.slice().sort((a,b)=>b.date.loc
 $('fixedForm').addEventListener('submit',e=>{e.preventDefault();data.fixed.push({id:id(),name:$('fixedName').value.trim().toLocaleUpperCase('es-CL'),mode:$('fixedMode').value,amount:parseCLP($('fixedAmount').value),due:$('fixedDue').value,note:$('fixedNote').value.trim().toLocaleUpperCase('es-CL'),payments:[]});e.target.reset();save()});
 $('incomeForm').addEventListener('submit',e=>{e.preventDefault();data.income.push({id:id(),name:$('incomeName').value.trim().toLocaleUpperCase('es-CL'),amount:parseCLP($('incomeAmount').value),date:$('incomeDate').value});e.target.reset();$('incomeDate').value=today();save()});
 $('expenseForm').addEventListener('submit',e=>{e.preventDefault();data.expense.push({id:id(),name:$('expenseName').value.trim().toLocaleUpperCase('es-CL'),amount:parseCLP($('expenseAmount').value),date:$('expenseDate').value});e.target.reset();$('expenseDate').value=today();save()});
+let activePaymentFixedId=null, activePaymentId=null;
+function openPayment(f,payment=null){activePaymentFixedId=f.id;activePaymentId=payment?.id||null;$('paymentTitle').textContent=payment?'EDITAR PAGO':'REGISTRAR PAGO';$('paymentCommitment').textContent=f.name+' · Saldo '+money(Math.max(0,f.amount-allPaid(f)));$('paymentAmount').value=payment?formatCLP(payment.amount):'';$('paymentDate').value=payment?.date||today();$('paymentOverlay').hidden=false;}
+function closePayment(){$('paymentOverlay').hidden=true;$('paymentForm').reset();activePaymentFixedId=null;activePaymentId=null;}
+$('paymentClose').addEventListener('click',closePayment);$('paymentCancel').addEventListener('click',closePayment);$('paymentOverlay').addEventListener('click',e=>{if(e.target===$('paymentOverlay'))closePayment();});
+$('paymentForm').addEventListener('submit',e=>{e.preventDefault();const f=data.fixed.find(x=>x.id===activePaymentFixedId);if(!f)return;const amount=parseCLP($('paymentAmount').value),date=$('paymentDate').value;if(!Number.isFinite(amount)||amount<=0||!date){alert('Ingresa un monto y una fecha de pago válidos.');return;}const old=activePaymentId?(f.payments||[]).find(x=>x.id===activePaymentId):null;const paidWithoutOld=allPaid(f)-(old?.amount||0);if(f.mode==='balance'&&amount+paidWithoutOld>f.amount){alert('El pago supera el saldo pendiente de la deuda.');return;}if(f.mode==='monthly'){const month=date.slice(0,7),paidInMonth=paidFor(f,month)-(old&&old.date.slice(0,7)===month?old.amount:0);if(amount+paidInMonth>f.amount){alert('El pago supera el monto mensual pendiente para esa fecha.');return;}}if(old){old.amount=amount;old.date=date;}else{f.payments=f.payments||[];f.payments.push({id:id(),amount,date});}closePayment();save();});
 document.addEventListener('click',e=>{
+ const editPayment=e.target.dataset.editPayment;if(editPayment){const [fid,pid]=editPayment.split(':');const f=data.fixed.find(x=>x.id===fid),p=f?.payments?.find(x=>x.id===pid);if(f&&p)openPayment(f,p);return;}
+ const delPayment=e.target.dataset.delPayment;if(delPayment){const [fid,pid]=delPayment.split(':');const f=data.fixed.find(x=>x.id===fid);if(f&&confirm('¿Eliminar este pago del historial?')){f.payments=(f.payments||[]).filter(x=>x.id!==pid);save();}return;}
  const editFixed=e.target.dataset.editFixed;
  const edit=e.target.dataset.edit;
  if(editFixed||edit){
@@ -165,7 +182,7 @@ document.addEventListener('click',e=>{
    $('editOverlay').hidden=false;
    return;
  }
- const pay=e.target.dataset.pay;if(pay){let f=data.fixed.find(x=>x.id===pay),m=today().slice(0,7),left=f.mode==='monthly'?Math.max(0,f.amount-paidFor(f,m)):Math.max(0,f.amount-allPaid(f));let raw=prompt(`Saldo pendiente: ${money(left)}. ¿Cuánto vas a pagar?`);if(raw===null)return;let amount=parseCLP(raw);if(!Number.isFinite(amount)||amount<=0||amount>left){alert('Ingresa un monto mayor que cero y no superior al saldo pendiente.');return}f.payments.push({id:id(),amount,date:today()});save();return}
+ const pay=e.target.dataset.pay;if(pay){const f=data.fixed.find(x=>x.id===pay);if(f)openPayment(f);return}
  const delFixed=e.target.dataset.delFixed;if(delFixed&&confirm('¿Eliminar este compromiso y su historial de pagos?')){data.fixed=data.fixed.filter(x=>x.id!==delFixed);save();return}
  const del=e.target.dataset.del;if(del){let [type,ident]=del.split(':');if(confirm('¿Eliminar este movimiento?')){data[type]=data[type].filter(x=>x.id!==ident);save()}}
 });
