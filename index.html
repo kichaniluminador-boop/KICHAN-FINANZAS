@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070b12">
+<title>KICHAN FINANZAS</title>
+<style>
+:root{color-scheme:dark;--bg:#070b12;--panel:#101925;--panel2:#151f2d;--line:#26384b;--blue:#159cff;--cyan:#48d9ff;--text:#f2f7fc;--muted:#9aabba;--green:#39d69a;--red:#ff667a;--gold:#ffc76b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#17304a 0%,var(--bg) 52%);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+header{padding:24px 18px 18px;border-bottom:1px solid var(--line);background:linear-gradient(120deg,#101a27,#080d15)}.brand{font-size:12px;letter-spacing:.25em;color:var(--cyan);font-weight:800}.brand strong{display:block;font-size:25px;letter-spacing:.08em;color:#fff;margin-top:6px}.brand em{font-style:normal;color:var(--blue)}.sub{color:var(--muted);font-size:12px;margin-top:5px}
+main{max-width:760px;margin:auto;padding:16px 14px 48px}.balance{border:1px solid #24547b;border-radius:18px;padding:19px;background:linear-gradient(135deg,#10263b,#0b1420 70%);box-shadow:0 0 25px #087dcc18}.balance small{color:#a9c5da}.amount{font-size:clamp(30px,8vw,42px);font-weight:800;margin:8px 0;color:#fff;letter-spacing:-.04em}.balance-foot{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px}.balance-foot span{color:var(--cyan)}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:16px 0}.tab{background:#111b28;border:1px solid var(--line);color:#b9c8d7;border-radius:11px;padding:11px 4px;font-weight:650;font-size:12px}.tab.active{background:#123453;border-color:#168fe0;color:white;box-shadow:inset 0 0 0 1px #168fe055}
+.section{display:none}.section.active{display:block}.section h2{font-size:19px;margin:8px 0 13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric,.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}.metric small{color:var(--muted);display:block}.metric b{display:block;font-size:19px;margin-top:6px}.positive{color:var(--green)!important}.negative{color:var(--red)!important}.pending{color:var(--gold)!important}
+form{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0;display:grid;gap:10px}label{font-size:12px;color:#b9c8d7;display:grid;gap:5px}input,select,textarea{width:100%;background:#080f18;border:1px solid #31465c;border-radius:9px;color:#fff;padding:12px;font:inherit;min-width:0}button{font:inherit;cursor:pointer}.primary{border:0;border-radius:10px;padding:12px 14px;background:linear-gradient(90deg,#0879d2,#12a8ed);color:white;font-weight:750}.secondary{background:#172536;border:1px solid #35506a;color:#d9e8f5;border-radius:9px;padding:9px 11px}.danger{border-color:#7b3343;color:#ff9aa7}.list{display:grid;gap:9px;margin-top:12px}.item{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:13px}.itemtop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.item strong{display:block}.muted{color:var(--muted);font-size:12px;margin-top:4px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.actions button{font-size:12px}.pill{display:inline-block;padding:4px 8px;border-radius:20px;font-size:11px;background:#203044;color:#c9d9e8}.empty{padding:22px;text-align:center;color:var(--muted);border:1px dashed #34495e;border-radius:12px}.hint{color:var(--muted);font-size:12px;line-height:1.5}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.month{margin:12px 0}.footer{text-align:center;color:#6f8296;font-size:11px;padding:25px 0 0}
+@media(min-width:600px){main{padding-top:22px}.grid{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="brand">KICHAN <strong>FINAN<em>ZAS</em></strong><div class="sub">CONTROL FINANCIERO PERSONAL · KICHAN ILUMINADOR</div></div></header>
+<main>
+<section class="balance"><small>SALDO DISPONIBLE</small><div class="amount" id="balance">$0</div><div class="balance-foot"><div>Ingresos del mes: <span id="incomeTotal">$0</span></div><div>Gastos del mes: <span id="expenseTotal">$0</span></div></div></section>
+<nav>
+<button class="tab active" data-tab="resumen">Resumen</button><button class="tab" data-tab="fijos">Compromisos</button><button class="tab" data-tab="ingresos">Ingresos</button><button class="tab" data-tab="gastos">Gastos</button>
+</nav>
+<section class="section active" id="resumen">
+<h2>Resumen mensual</h2>
+<label class="month">Mes de consulta<input type="month" id="month"></label>
+<div class="grid">
+<div class="metric"><small>Ingresos</small><b class="positive" id="mIncome">$0</b></div>
+<div class="metric"><small>Gastos registrados</small><b class="negative" id="mExpense">$0</b></div>
+<div class="metric"><small>Compromisos pagados</small><b id="mPaid">$0</b></div>
+<div class="metric"><small>Compromisos pendientes</small><b class="pending" id="mPending">$0</b></div>
+</div>
+<h2 style="margin-top:20px">Movimientos recientes</h2><div id="recent" class="list"></div>
+<div class="toolbar"><button class="secondary" id="export">Exportar respaldo JSON</button><button class="secondary" id="importBtn">Importar respaldo</button><input type="file" id="importFile" accept="application/json" hidden></div>
+<p class="hint">Tus datos se guardan en este navegador mediante almacenamiento local. Exporta un respaldo periódicamente; al borrar los datos del navegador o cambiar de dispositivo, podrías perderlos.</p>
+</section>
+<section class="section" id="fijos">
+<h2>Pagos y compromisos fijos</h2>
+<p class="hint">Un compromiso pendiente no se descuenta del saldo. Solo se descuenta cuando registras un pago.</p>
+<form id="fixedForm">
+<label>Nombre del compromiso<input required id="fixedName" placeholder="Ej. Arriendo, electricidad, cuota del auto"></label>
+<div class="grid"><label>Monto total ($ CLP)<input required id="fixedAmount" type="number" min="1" step="1" inputmode="numeric"></label><label>Vencimiento<input id="fixedDue" type="date"></label></div>
+<label>Detalle (opcional)<input id="fixedNote" placeholder="Información adicional"></label>
+<button class="primary">Agregar compromiso</button>
+</form><div id="fixedList" class="list"></div>
+</section>
+<section class="section" id="ingresos">
+<h2>Registrar ingreso</h2>
+<form id="incomeForm">
+<label>Descripción<input required id="incomeName" placeholder="Ej. Trabajo, evento, pago recibido"></label>
+<div class="grid"><label>Monto ($ CLP)<input required id="incomeAmount" type="number" min="1" step="1" inputmode="numeric"></label><label>Fecha<input required id="incomeDate" type="date"></label></div>
+<button class="primary">Guardar ingreso</button>
+</form><div id="incomeList" class="list"></div>
+</section>
+<section class="section" id="gastos">
+<h2>Registrar gasto</h2>
+<form id="expenseForm">
+<label>Descripción<input required id="expenseName" placeholder="Ej. Combustible, supermercado"></label>
+<div class="grid"><label>Monto ($ CLP)<input required id="expenseAmount" type="number" min="1" step="1" inputmode="numeric"></label><label>Fecha<input required id="expenseDate" type="date"></label></div>
+<button class="primary">Guardar gasto</button>
+</form><div id="expenseList" class="list"></div>
+</section>
+<div class="footer">KICHAN ILUMINADOR · DATOS GUARDADOS EN ESTE DISPOSITIVO</div>
+</main>
+<script>
+(()=>{
+const KEY='kichan_finanzas_v1';
+let data=load();
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{fixed:[],income:[],expense:[]}}catch{return{fixed:[],income:[],expense:[]}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+const money=n=>new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(Number(n)||0);
+const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const monthNow=today().slice(0,7);
+$('month').value=monthNow;
+$('incomeDate').value=today();$('expenseDate').value=today();
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab,.section').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(''+b.dataset.tab).classList.add('active')}));
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function monthItems(arr,m){return arr.filter(x=>(x.date||'').slice(0,7)===m)}
+function paidFor(f,m){return (f.payments||[]).filter(p=>p.date.slice(0,7)===m).reduce((a,p)=>a+p.amount,0)}
+function allPaid(f){return (f.payments||[]).reduce((a,p)=>a+p.amount,0)}
+function render(){
+ const m=$('month').value||monthNow, inc=monthItems(data.income,m).reduce((a,x)=>a+x.amount,0), exp=monthItems(data.expense,m).reduce((a,x)=>a+x.amount,0), paid=data.fixed.reduce((a,f)=>a+paidFor(f,m),0);
+ const balance=data.income.reduce((a,x)=>a+x.amount,0)-data.expense.reduce((a,x)=>a+x.amount,0)-data.fixed.reduce((a,f)=>a+allPaid(f),0);
+ $('balance').textContent=money(balance);$('incomeTotal').textContent=money(inc);$('expenseTotal').textContent=money(exp);$('mIncome').textContent=money(inc);$('mExpense').textContent=money(exp);$('mPaid').textContent=money(paid);
+ const pending=data.fixed.reduce((a,f)=>a+Math.max(0,f.amount-paidFor(f,m)),0);$('mPending').textContent=money(pending);
+ $('fixedList').innerHTML=data.fixed.length?data.fixed.map(f=>{let paid=allPaid(f),remain=Math.max(0,f.amount-paid);return `<article class="item"><div class="itemtop"><div><strong>${esc(f.name)}</strong><div class="muted">${f.due?'Vence: '+esc(f.due):'Sin fecha'} ${f.note?'· '+esc(f.note):''}</div></div><span class="pill ${remain?'pending':'positive'}">${remain? 'Pendiente':'Pagado'}</span></div><div class="muted">Total ${money(f.amount)} · Abonado ${money(paid)} · Saldo ${money(remain)}</div><div class="actions">${remain?`<button class="secondary" data-pay="${f.id}">Registrar pago</button>`:''}<button class="secondary danger" data-del-fixed="${f.id}">Eliminar</button></div></article>`}).join(''):'<div class="empty">Todavía no agregas compromisos.</div>';
+ $('incomeList').innerHTML=listHtml(data.income,'income');$('expenseList').innerHTML=listHtml(data.expense,'expense');
+ const recent=[...data.income.map(x=>({...x,type:'Ingreso'})),...data.expense.map(x=>({...x,type:'Gasto'})),...data.fixed.flatMap(f=>(f.payments||[]).map(p=>({...p,name:'Pago: '+f.name,type:'Compromiso'})))].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+ $('recent').innerHTML=recent.length?recent.map(x=>`<article class="item"><div class="itemtop"><div><strong>${esc(x.name)}</strong><div class="muted">${esc(x.type)} · ${esc(x.date)}</div></div><b class="${x.type==='Ingreso'?'positive':'negative'}">${x.type==='Ingreso'?'+':'−'}${money(x.amount)}</b></div></article>`).join(''):'<div class="empty">Aún no hay movimientos.</div>';
+}
+function listHtml(arr,type){return arr.length?arr.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<article class="item"><div class="itemtop"><div><strong>${esc(x.name)}</strong><div class="muted">${esc(x.date)}</div></div><b class="${type==='income'?'positive':'negative'}">${money(x.amount)}</b></div><div class="actions"><button class="secondary danger" data-del="${type}:${x.id}">Eliminar</button></div></article>`).join(''):'<div class="empty">Sin registros todavía.</div>'}
+$('fixedForm').addEventListener('submit',e=>{e.preventDefault();data.fixed.push({id:id(),name:$('fixedName').value.trim(),amount:Number($('fixedAmount').value),due:$('fixedDue').value,note:$('fixedNote').value.trim(),payments:[]});e.target.reset();save()});
+$('incomeForm').addEventListener('submit',e=>{e.preventDefault();data.income.push({id:id(),name:$('incomeName').value.trim(),amount:Number($('incomeAmount').value),date:$('incomeDate').value});e.target.reset();$('incomeDate').value=today();save()});
+$('expenseForm').addEventListener('submit',e=>{e.preventDefault();data.expense.push({id:id(),name:$('expenseName').value.trim(),amount:Number($('expenseAmount').value),date:$('expenseDate').value});e.target.reset();$('expenseDate').value=today();save()});
+document.addEventListener('click',e=>{
+ const pay=e.target.dataset.pay;if(pay){let f=data.fixed.find(x=>x.id===pay),left=f.amount-allPaid(f);let raw=prompt(`Saldo pendiente: ${money(left)}. ¿Cuánto vas a pagar?`);if(raw===null)return;let amount=Number(raw);if(!Number.isFinite(amount)||amount<=0||amount>left){alert('Ingresa un monto mayor que cero y no superior al saldo pendiente.');return}f.payments.push({id:id(),amount,date:today()});save();return}
+ const delFixed=e.target.dataset.delFixed;if(delFixed&&confirm('¿Eliminar este compromiso y su historial de pagos?')){data.fixed=data.fixed.filter(x=>x.id!==delFixed);save();return}
+ const del=e.target.dataset.del;if(del){let [type,ident]=del.split(':');if(confirm('¿Eliminar este movimiento?')){data[type]=data[type].filter(x=>x.id!==ident);save()}}
+});
+$('month').addEventListener('change',render);
+$('export').addEventListener('click',()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='kichan-finanzas-respaldo-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)});
+$('importBtn').addEventListener('click',()=>$('importFile').click());
+$('importFile').addEventListener('change',async e=>{let file=e.target.files[0];if(!file)return;try{let parsed=JSON.parse(await file.text());if(!parsed||!Array.isArray(parsed.fixed)||!Array.isArray(parsed.income)||!Array.isArray(parsed.expense))throw Error();if(confirm('Esto reemplazará los datos actuales. ¿Continuar?')){data=parsed;save()}}catch{alert('El archivo no tiene un respaldo KICHAN FINANZAS válido.')}e.target.value=''});
+render();
+})();
+</script>
+</body>
+</html>
