@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070b12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kichan Finanzas">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <title>KICHAN FINANZAS</title>
 <style>
 :root{color-scheme:dark;--bg:#070b12;--panel:#101925;--panel2:#151f2d;--line:#26384b;--blue:#159cff;--cyan:#48d9ff;--text:#f2f7fc;--muted:#9aabba;--green:#39d69a;--red:#ff667a;--gold:#ffc76b}
@@ -106,6 +112,13 @@ $('export').addEventListener('click',()=>{let blob=new Blob([JSON.stringify(data
 $('importBtn').addEventListener('click',()=>$('importFile').click());
 $('importFile').addEventListener('change',async e=>{let file=e.target.files[0];if(!file)return;try{let parsed=JSON.parse(await file.text());if(!parsed||!Array.isArray(parsed.fixed)||!Array.isArray(parsed.income)||!Array.isArray(parsed.expense))throw Error();if(confirm('Esto reemplazará los datos actuales. ¿Continuar?')){data=parsed;save()}}catch{alert('El archivo no tiene un respaldo KICHAN FINANZAS válido.')}e.target.value=''});
 render();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => {
+      console.error('No se pudo registrar el service worker:', err);
+    });
+  });
+}
 })();
 </script>
 </body>
